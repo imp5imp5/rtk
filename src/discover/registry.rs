@@ -293,9 +293,9 @@ fn strip_absolute_path(cmd: &str) -> String {
         Some(pos) => &cmd[..pos],
         None => cmd,
     };
-    if first_word.contains('/') {
-        // Extract basename
-        let basename = first_word.rsplit('/').next().unwrap_or(first_word);
+    if first_word.contains('/') || first_word.contains('\\') {
+        // Extract basename (handle both Unix / and Windows \ separators)
+        let basename = first_word.rsplit(['/', '\\']).next().unwrap_or(first_word);
         if basename.is_empty() {
             return cmd.to_string();
         }
@@ -2201,6 +2201,18 @@ mod tests {
         assert_eq!(strip_absolute_path("/bin/ls -la"), "ls -la");
         assert_eq!(strip_absolute_path("grep -rn foo"), "grep -rn foo");
         assert_eq!(strip_absolute_path("/usr/local/bin/git"), "git");
+    }
+
+    #[test]
+    fn test_strip_absolute_path_windows() {
+        assert_eq!(
+            strip_absolute_path(r"C:\Python311\python.exe script.py"),
+            "python.exe script.py"
+        );
+        assert_eq!(
+            strip_absolute_path(r"C:\Program Files\Git\bin\git.exe status"),
+            "git.exe status"
+        );
     }
 
     // --- #163: git global options ---

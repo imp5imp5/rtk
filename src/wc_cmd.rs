@@ -260,21 +260,25 @@ fn find_common_prefix(paths: &[&str]) -> String {
         return String::new();
     }
 
-    let first = paths[0];
+    // Normalize Windows backslashes to forward slashes
+    let normalized: Vec<String> = paths.iter().map(|p| p.replace('\\', "/")).collect();
+    let norm_refs: Vec<&str> = normalized.iter().map(|s| s.as_str()).collect();
+
+    let first = norm_refs[0];
     let prefix = if let Some(pos) = first.rfind('/') {
         &first[..=pos]
     } else {
         return String::new();
     };
 
-    if paths.iter().all(|p| p.starts_with(prefix)) {
+    if norm_refs.iter().all(|p| p.starts_with(prefix)) {
         return prefix.to_string();
     }
 
     // Try shorter prefixes by removing right-most segments
     let mut candidate = prefix.to_string();
     while !candidate.is_empty() {
-        if paths.iter().all(|p| p.starts_with(&candidate)) {
+        if norm_refs.iter().all(|p| p.starts_with(&candidate)) {
             return candidate;
         }
         if let Some(pos) = candidate[..candidate.len() - 1].rfind('/') {
@@ -286,12 +290,17 @@ fn find_common_prefix(paths: &[&str]) -> String {
     String::new()
 }
 
-/// Strip common prefix from a path
-fn strip_prefix<'a>(path: &'a str, prefix: &str) -> &'a str {
+/// Strip common prefix from a path.
+/// The prefix uses normalized `/` separators, so we normalize the path too before matching.
+fn strip_prefix(path: &str, prefix: &str) -> String {
     if prefix.is_empty() {
-        return path;
+        return path.to_string();
     }
-    path.strip_prefix(prefix).unwrap_or(path)
+    let normalized = path.replace('\\', "/");
+    normalized
+        .strip_prefix(prefix)
+        .unwrap_or(&normalized)
+        .to_string()
 }
 
 #[cfg(test)]
@@ -390,6 +399,28 @@ mod tests {
     fn test_deep_common_prefix() {
         let paths = vec!["src/cmd/wc.rs", "src/cmd/ls.rs"];
         assert_eq!(find_common_prefix(&paths), "src/cmd/");
+    }
+
+    #[test]
+    fn test_common_prefix_backslash() {
+        let paths = vec![r"src\grep_cmd.rs", r"src\gain.rs", r"src\wc_cmd.rs"];
+        assert_eq!(find_common_prefix(&paths), "src/");
+    }
+
+    #[test]
+    fn test_strip_prefix_backslash() {
+        let result = strip_prefix(r"src\grep_cmd.rs", "src/");
+        assert_eq!(result, "grep_cmd.rs");
+    }
+
+    #[test]
+    fn test_multi_file_lines_backslash() {
+        let raw = "     301 src\\grep_cmd.rs\n     725 src\\gain.rs\n     406 src\\wc_cmd.rs\n    1432 total\n";
+        let result = filter_wc_output(raw, &WcMode::Lines);
+        assert_eq!(
+            result,
+            "301 grep_cmd.rs\n725 gain.rs\n406 wc_cmd.rs\nΣ 1432"
+        );
     }
 
     #[test]

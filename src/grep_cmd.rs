@@ -200,8 +200,11 @@ fn clean_line(line: &str, max_len: usize, context_re: Option<&Regex>, pattern: &
 }
 
 fn compact_path(path: &str) -> String {
+    // Normalize Windows backslashes to forward slashes
+    let path = path.replace('\\', "/");
+
     if path.len() <= 50 {
-        return path.to_string();
+        return path;
     }
 
     let parts: Vec<&str> = path.split('/').collect();
@@ -234,6 +237,23 @@ mod tests {
         let path = "/Users/patrick/dev/project/src/components/Button.tsx";
         let compact = compact_path(path);
         assert!(compact.len() <= 60);
+    }
+
+    #[test]
+    fn test_compact_path_backslash() {
+        // Short backslash path should be returned with normalized separators
+        let path = r"src\discover\provider.rs";
+        let compact = compact_path(path);
+        assert_eq!(compact, "src/discover/provider.rs");
+    }
+
+    #[test]
+    fn test_compact_path_long_backslash() {
+        let path = r"C:\Users\patrick\dev\project\src\components\Button.tsx";
+        let compact = compact_path(path);
+        assert!(compact.contains("/"));
+        assert!(!compact.contains("\\"));
+        assert!(compact.contains("Button.tsx"));
     }
 
     #[test]

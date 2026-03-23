@@ -74,6 +74,7 @@ fn detect_linter(args: &[String]) -> (&str, bool) {
     let is_path_or_flag = args.is_empty()
         || args[0].starts_with('-')
         || args[0].contains('/')
+        || args[0].contains('\\')
         || args[0].contains('.');
 
     if is_path_or_flag {
@@ -649,6 +650,14 @@ mod tests {
     #[test]
     fn test_detect_linter_default_on_path() {
         let args: Vec<String> = vec!["src/".into()];
+        let (linter, explicit) = detect_linter(&args);
+        assert_eq!(linter, "eslint");
+        assert!(!explicit);
+    }
+
+    #[test]
+    fn test_detect_linter_default_on_backslash_path() {
+        let args: Vec<String> = vec![r"src\components".into()];
         let (linter, explicit) = detect_linter(&args);
         assert_eq!(linter, "eslint");
         assert!(!explicit);

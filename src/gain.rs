@@ -406,13 +406,15 @@ fn resolve_project_scope(project: bool) -> Result<Option<String>> {
 
 /// Shorten long absolute paths for display. // added
 fn shorten_path(path: &str) -> String {
-    let path_buf = PathBuf::from(path);
+    // Normalize Windows backslashes for consistent display
+    let path = path.replace('\\', "/");
+    let path_buf = PathBuf::from(&path);
     let comps: Vec<String> = path_buf
         .components()
         .map(|c| c.as_os_str().to_string_lossy().to_string())
         .collect();
     if comps.len() <= 4 {
-        return path.to_string();
+        return path;
     }
     let root = comps[0].as_str();
     if root == "/" || root.is_empty() {

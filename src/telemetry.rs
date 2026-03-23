@@ -140,11 +140,13 @@ fn detect_install_method() -> &'static str {
 }
 
 fn install_method_from_path(path: &str) -> &'static str {
+    // Normalize Windows backslashes once, then check forward-slash patterns only
+    let path = path.replace('\\', "/");
     if path.contains("/Cellar/rtk/") || path.contains("/homebrew/") {
         "homebrew"
-    } else if path.contains("/.cargo/bin/") || path.contains("\\.cargo\\bin\\") {
+    } else if path.contains("/.cargo/bin/") {
         "cargo"
-    } else if path.contains("/.local/bin/") || path.contains("\\.local\\bin\\") {
+    } else if path.contains("/.local/bin/") {
         "script"
     } else if path.contains("/nix/store/") {
         "nix"
@@ -221,6 +223,19 @@ mod tests {
         assert_eq!(
             install_method_from_path("C:\\Program Files\\rtk\\rtk.exe"),
             "other"
+        );
+    }
+
+    #[test]
+    fn test_install_method_windows_homebrew_and_nix() {
+        // These paths are unlikely on Windows, but verify normalization works uniformly
+        assert_eq!(
+            install_method_from_path("C:\\homebrew\\bin\\rtk.exe"),
+            "homebrew"
+        );
+        assert_eq!(
+            install_method_from_path("C:\\nix\\store\\abc-rtk\\bin\\rtk"),
+            "nix"
         );
     }
 

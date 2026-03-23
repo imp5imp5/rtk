@@ -51,7 +51,7 @@ impl ClaudeProvider {
     /// Encode a filesystem path to Claude Code's directory name format.
     /// `/Users/foo/bar` → `-Users-foo-bar`
     pub fn encode_project_path(path: &str) -> String {
-        path.replace('/', "-")
+        path.replace('\\', "-").replace('/', "-")
     }
 }
 
@@ -327,6 +327,14 @@ mod tests {
         assert_eq!(
             ClaudeProvider::encode_project_path("/Users/foo/bar/"),
             "-Users-foo-bar-"
+        );
+    }
+
+    #[test]
+    fn test_encode_project_path_windows_backslash() {
+        assert_eq!(
+            ClaudeProvider::encode_project_path(r"C:\Users\foo\project"),
+            "C:-Users-foo-project"
         );
     }
 
